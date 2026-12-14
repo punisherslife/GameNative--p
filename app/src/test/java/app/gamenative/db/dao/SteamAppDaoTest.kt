@@ -120,12 +120,13 @@ class SteamAppDaoTest {
     }
 
     @Test
-    fun `spacewar (480) - excluded`() = runBlocking {
+    fun `spacewar (480) - included with valid license`() = runBlocking {
         licenseDao.insertAll(listOf(makeLicense(packageId = 100, appIds = listOf(480))))
         appDao.insert(makeApp(id = 480, packageId = 100))
 
         val apps = appDao.getAllOwnedApps().first()
-        assertTrue("Spacewar should not appear", apps.isEmpty())
+        assertEquals(listOf(480), apps.map { it.id })
+        assertEquals(listOf(480), appDao.getAllOwnedAppsAsList().map { it.id })
     }
 
     @Test
