@@ -1,0 +1,44 @@
+name: Spacewar test APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/spacewar-test-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
+          df -h /
+      - uses: actions/checkout@v4
+      - name: Fetch build submodules
+        run: git submodule update --init --recursive iq80-leveldb/upstream snappy-java/upstream
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/wrapper-validation@v4
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build standard Android bundle
+        run: ./gradlew --no-daemon :app:bundleLegacyRelease
+      - name: Create installable universal APK
+        run: |
+          java -Xmx3g -jar tools/bundletool-all-1.17.2.jar build-apks --bundle=app/build/outputs/bundle/legacyRelease/app-legacy-release.aab --output=spacewar.apks --mode=universal
+          unzip -p spacewar.apks universal.apk > gamenative-spacewar-test.apk
+          test -s gamenative-spacewar-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gamenative-spacewar-test
+          path: gamenative-spacewar-test.apk
+          if-no-files-found: error
+      - name: Test licensed Spacewar visibility
+        run: ./gradlew --no-daemon :app:testLegacyDebugUnitTest --tests 'app.gamenative.db.dao.SteamAppDaoTest'
