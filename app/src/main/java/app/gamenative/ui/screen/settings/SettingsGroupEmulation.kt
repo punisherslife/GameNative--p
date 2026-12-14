@@ -29,6 +29,16 @@ import app.gamenative.ui.component.settings.SettingsSwitch
 fun SettingsGroupEmulation() {
     SettingsGroup(
     ) {
+        var showSharedPrefixDialog by rememberSaveable { mutableStateOf(false) }
+        if (showSharedPrefixDialog) {
+            SharedPrefixDialog(onDismiss = { showSharedPrefixDialog = false })
+        }
+        SettingsMenuLink(
+            colors = settingsTileColors(),
+            title = { Text("Shared Wine prefixes") },
+            subtitle = { Text("Link existing compatible game containers (experimental)") },
+            onClick = { showSharedPrefixDialog = true },
+        )
         var showConfigDialog by rememberSaveable { mutableStateOf(false) }
         var showOrientationDialog by rememberSaveable { mutableStateOf(false) }
         var showBox64PresetsDialog by rememberSaveable { mutableStateOf(false) }

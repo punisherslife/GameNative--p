@@ -56,15 +56,25 @@ jobs:
             fi
             sleep $((attempt * 60))
           done
-      - name: Create installable universal APK
+      - name: Test licensed Spacewar and shared prefixes
+        run: ./gradlew --no-daemon --no-configuration-cache :app:testLegacyDebugUnitTest --tests 'app.gamenative.db.dao.SteamAppDaoTest' --tests 'com.winlator.container.SharedPrefixManagerTest'
+      - name: Create and sign universal APK
         run: |
           java -Xmx3g -jar tools/bundletool-all-1.17.2.jar build-apks --bundle=app/build/outputs/bundle/legacyRelease/app-legacy-release.aab --output=spacewar.apks --mode=universal
-          unzip -p spacewar.apks universal.apk > gamenative-spacewar-test.apk
-          test -s gamenative-spacewar-test.apk
+          unzip -p spacewar.apks universal.apk > "$RUNNER_TEMP/unsigned.apk"
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          tools="$sdk/build-tools/36.0.0"
+          if [ ! -x "$tools/apksigner" ]; then
+            "$sdk/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.p12" -storetype PKCS12 -storepass android -keypass android -alias spacewartest -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=GameNative Spacewar Development"
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/unsigned.apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/test.p12" --ks-key-alias spacewartest --ks-pass pass:android --key-pass pass:android --out gamenative-shared-prefix-signed.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs gamenative-shared-prefix-signed.apk
+          "$tools/zipalign" -c -P 16 4 gamenative-shared-prefix-signed.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: gamenative-spacewar-test
-          path: gamenative-spacewar-test.apk
+          name: gamenative-shared-prefix-signed
+          path: gamenative-shared-prefix-signed.apk
+          compression-level: 0
           if-no-files-found: error
-      - name: Test licensed Spacewar visibility
-        run: ./gradlew --no-daemon --no-configuration-cache :app:testLegacyDebugUnitTest --tests 'app.gamenative.db.dao.SteamAppDaoTest'

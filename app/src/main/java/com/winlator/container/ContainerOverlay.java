@@ -152,6 +152,14 @@ public final class ContainerOverlay {
         String lowerPath = canonicalHostPath(lower);
         List<String> aliasList = aliases(upperPath, imageFs.getRootDir().getAbsolutePath(),
                 ImageFs.getImageFsSharedDir(context).getAbsolutePath());
+        if (SharedPrefixManager.isLinked(container)) {
+            String localAlias = normalizeDataPath(new File(container.getRootDir(), ".wine").getAbsolutePath());
+            for (String alias : new String[]{localAlias, dataDataSpelling(localAlias),
+                    "/home/" + container.getRootDir().getName() + "/.wine",
+                    "/home/.gn-shared-prefixes/" + new File(upperPath).getParentFile().getName() + "/wine"}) {
+                if (!aliasList.contains(alias) && !upperPath.equals(alias)) aliasList.add(alias);
+            }
+        }
         boolean debug = new EnvVars(container.getEnvVars()).has(ENV_DEBUG);
 
         envVars.put("LD_PRELOAD", insertPreload(envVars.get("LD_PRELOAD"), lib.getAbsolutePath(), ":"));

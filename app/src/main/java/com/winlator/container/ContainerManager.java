@@ -81,6 +81,11 @@ public class ContainerManager {
 
     public void activateContainer(Container container) {
         container.setRootDir(new File(homeDir, ImageFs.USER+"-"+container.id));
+        try {
+            SharedPrefixManager.beginLaunch(container);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e.getMessage(), e);
+        }
         File file = new File(homeDir, ImageFs.USER);
         file.delete();
         FileUtils.symlink("./"+ImageFs.USER+"-"+container.id, file.getPath());
@@ -159,6 +164,10 @@ public class ContainerManager {
     }
 
     private void duplicateContainer(Container srcContainer) {
+        if (SharedPrefixManager.isLinked(srcContainer)) {
+            Log.w("ContainerManager", "Restore the original prefix before duplicating a shared container.");
+            return;
+        }
         // Generate a unique ID by appending (1), (2), etc. to the original ID
         String baseId = srcContainer.id;
         String newId = generateUniqueContainerId(baseId);

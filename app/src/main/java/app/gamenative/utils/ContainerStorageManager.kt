@@ -445,6 +445,9 @@ object ContainerStorageManager {
         val normalizedId = normalizeContainerId(containerId)
         val homeDir = File(ImageFs.find(context).rootDir, "home")
         val containerDir = File(homeDir, "${ImageFs.USER}-$normalizedId")
+        if (com.winlator.container.SharedPrefixManager.isLinkedRoot(containerDir)) {
+            return@withContext Result.failure(IllegalStateException("Restore the original prefix before reclaiming Wine storage."))
+        }
         val runtime = com.winlator.container.Container.normalizeRuntime(
             readConfig(File(containerDir, ".container"))?.optString("runtime"),
         )

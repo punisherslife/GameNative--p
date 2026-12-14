@@ -2651,6 +2651,7 @@ fun XServerScreen(
                             }
 
                             changeWineAudioDriver(xServerState.value.audioDriver, container, ImageFs.find(context))
+                            com.winlator.container.SharedPrefixManager.finishLaunch(container)
                             setImagefsContainerVariant(context, container)
                             PluviaApp.xEnvironment = setupXEnvironment(
                                 context,

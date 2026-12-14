@@ -509,6 +509,17 @@ object ContainerUtils {
         containerData: ContainerData,
         switchTrigger: String = "container_dialog",
     ): Boolean {
+        val sharedConfigAllowed = withContext(Dispatchers.IO) {
+            runCatching {
+                com.winlator.container.SharedPrefixManager.allowsConfig(
+                    getContainer(context, appId), containerData.wineVersion, containerData.containerVariant,
+                )
+            }.getOrDefault(true)
+        }
+        if (!sharedConfigAllowed) {
+            SnackbarManager.show("Restore the original prefix before changing the Wine version or runtime.")
+            return false
+        }
         // BEFORE any mutation, to capture the TRUE prior runtime: applyToContainer overwrites containerVariant.
         val flipDirection: Html5SaveSyncService.FlipDirection? =
             withContext(Dispatchers.IO) { computeHtml5FlipDirection(context, appId, containerData) }
@@ -772,6 +783,9 @@ object ContainerUtils {
     }
 
     fun applyToContainer(context: Context, container: Container, containerData: ContainerData, saveToDisk: Boolean) {
+        check(com.winlator.container.SharedPrefixManager.allowsConfig(container, containerData.wineVersion, containerData.containerVariant)) {
+            "Restore the original prefix before changing the Wine version or runtime."
+        }
         Timber.d("Applying containerData to container. execArgs: '${containerData.execArgs}', saveToDisk: $saveToDisk")
 
         // html5-born containers skip prefix extraction, so a flip to wine must extract it NOW (the registry
