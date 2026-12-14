@@ -29,8 +29,7 @@ import kotlinx.coroutines.flow.flow
 // When :includeExpired is 1, the license predicate is bypassed entirely, surfacing
 // apps that are normally hidden (used by the "Expired" library filter for diagnostics).
 private const val OWNED_APPS_WHERE =
-    "WHERE app.id != 480 " + // Actively filter out Spacewar
-    "AND app.package_id != :invalidPkgId " +
+    "WHERE app.package_id != :invalidPkgId " +
     "AND app.type != 0 " +
     "AND (" +
     "  :includeExpired = 1 " +
@@ -127,8 +126,7 @@ interface SteamAppDao {
 
     @Query(
         "SELECT * FROM steam_app " +
-            "WHERE id != 480 " +
-            "AND package_id != :invalidPkgId " +
+            "WHERE package_id != :invalidPkgId " +
             "AND type != 0 " +
             "ORDER BY LOWER(name)",
     )
