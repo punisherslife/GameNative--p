@@ -38,8 +38,21 @@ jobs:
           sudo mkswap /mnt/swapfile.ci
           sudo swapon /mnt/swapfile.ci
           free -m
+      - name: Use Maven Central's Google-hosted mirror
+        run: |
+          sed -i '/^[[:space:]]*mavenCentral()/i\        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }' settings.gradle.kts
       - name: Build standard Android bundle
-        run: ./gradlew --no-daemon -Pkotlin.daemon.jvmargs=-Xmx4g :app:bundleLegacyRelease
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon --no-configuration-cache -Pkotlin.daemon.jvmargs=-Xmx4g :app:bundleLegacyRelease 2>&1 | tee build.log; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ] || ! grep -Ei '429|Too Many Requests|503|502|504|Read timed out|Connection reset|Connect timed out' build.log; then
+              exit 1
+            fi
+            sleep $((attempt * 60))
+          done
       - name: Create installable universal APK
         run: |
           java -Xmx3g -jar tools/bundletool-all-1.17.2.jar build-apks --bundle=app/build/outputs/bundle/legacyRelease/app-legacy-release.aab --output=spacewar.apks --mode=universal
