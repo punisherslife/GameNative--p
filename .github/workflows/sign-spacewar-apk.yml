@@ -1,0 +1,53 @@
+name: Sign Spacewar test APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/sign-spacewar-apk.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download previously compiled APK
+        uses: actions/download-artifact@v4
+        with:
+          name: gamenative-spacewar-test
+          run-id: 49367794559
+          github-token: ${{ github.token }}
+          path: unsigned
+      - name: Prepare Android signing tools
+        run: |
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          tools="$sdk/build-tools/36.0.0"
+          if [ ! -x "$tools/apksigner" ]; then
+            "$sdk/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
+          echo "$tools" >> "$GITHUB_PATH"
+      - name: Create temporary development signing key
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/spacewar-test.p12" -storetype PKCS12 -storepass android -keypass android -alias spacewartest -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=GameNative Spacewar Development"
+      - name: Align and sign APK
+        run: |
+          zipalign -P 16 -f 4 unsigned/gamenative-spacewar-test.apk "$RUNNER_TEMP/aligned.apk"
+          apksigner sign --ks "$RUNNER_TEMP/spacewar-test.p12" --ks-key-alias spacewartest --ks-pass pass:android --key-pass pass:android --out gamenative-spacewar-test-signed.apk "$RUNNER_TEMP/aligned.apk"
+      - name: Verify installable APK
+        run: |
+          apksigner verify --verbose --print-certs gamenative-spacewar-test-signed.apk
+          zipalign -c -P 16 -v 4 gamenative-spacewar-test-signed.apk
+          aapt dump badging gamenative-spacewar-test-signed.apk | head -n 25
+          sha256sum gamenative-spacewar-test-signed.apk
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: gamenative-spacewar-test-signed
+          path: gamenative-spacewar-test-signed.apk
+          if-no-files-found: error
+          compression-level: 0
