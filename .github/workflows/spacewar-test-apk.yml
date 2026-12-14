@@ -30,7 +30,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Configure local Android build
         run: |
-          printf 'sdk.dir=%s\nPOSTHOG_API_KEY=""\nPOSTHOG_HOST="https://us.i.posthog.com"\nSTEAMGRIDDB_API_KEY=""\nCLOUD_PROJECT_NUMBER=""\n' "${ANDROID_HOME:-$ANDROID_SDK_ROOT}" > local.properties
+          printf 'sdk.dir=%s\n' "${ANDROID_HOME:-$ANDROID_SDK_ROOT}" > local.properties
+          # Optional BuildConfig fields already exist in app/build.gradle.kts.
+          # Do not let the secrets plugin override them with unquoted properties.
+          echo 'POSTHOG_HOST=https://us.i.posthog.com' >> "$GITHUB_ENV"
       - name: Add swap
         run: |
           sudo fallocate -l 8G /mnt/swapfile.ci
