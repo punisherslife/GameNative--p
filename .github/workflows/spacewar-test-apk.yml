@@ -28,8 +28,18 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/wrapper-validation@v4
       - uses: gradle/actions/setup-gradle@v4
+      - name: Configure local Android build
+        run: |
+          printf 'sdk.dir=%s\nPOSTHOG_API_KEY=\nPOSTHOG_HOST=https://us.i.posthog.com\nSTEAMGRIDDB_API_KEY=\nCLOUD_PROJECT_NUMBER=\n' "${ANDROID_HOME:-$ANDROID_SDK_ROOT}" > local.properties
+      - name: Add swap
+        run: |
+          sudo fallocate -l 8G /mnt/swapfile.ci
+          sudo chmod 600 /mnt/swapfile.ci
+          sudo mkswap /mnt/swapfile.ci
+          sudo swapon /mnt/swapfile.ci
+          free -m
       - name: Build standard Android bundle
-        run: ./gradlew --no-daemon :app:bundleLegacyRelease
+        run: ./gradlew --no-daemon -Pkotlin.daemon.jvmargs=-Xmx4g :app:bundleLegacyRelease
       - name: Create installable universal APK
         run: |
           java -Xmx3g -jar tools/bundletool-all-1.17.2.jar build-apks --bundle=app/build/outputs/bundle/legacyRelease/app-legacy-release.aab --output=spacewar.apks --mode=universal
